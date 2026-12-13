@@ -6,16 +6,28 @@
 - Run the commands from the repository root in PowerShell with `docker`, `kubectl`, and `curl.exe` available.
 - Build the application image in Docker Desktop before applying the manifests. The Kubernetes node needs access to the local image or to the same tag on Docker Hub. It also needs access to `ikulyk404/busyboxplus:curl`. [Kubernetes image pull policies](https://kubernetes.io/docs/concepts/containers/images/)
 
+## Build and publish the Docker image
+
+From the root of a clean checkout of this repository, build the image using the required tag.
+
 ```powershell
-if ((kubectl config current-context) -ne 'docker-desktop') {
-    throw 'Select the docker-desktop Kubernetes context before continuing.'
-}
-docker --context desktop-linux build -t dmytrotverdun/todoapp:3.0.0 .
+docker --context desktop-linux build --tag dmytrotverdun/todoapp:3.0.0 .
+```
+
+To publish, use the `dmytrotverdun` Docker Hub account with write access to the `todoapp` repository. Create a Docker Hub personal access token with write access and enter it at the password prompt. For grading, make the repository public so the Kubernetes node can pull the image. [Docker Hub personal access tokens](https://docs.docker.com/security/access-tokens/personal-access-tokens/)
+
+```powershell
+docker login --username dmytrotverdun
+docker --context desktop-linux push dmytrotverdun/todoapp:3.0.0
+docker --context desktop-linux buildx imagetools inspect dmytrotverdun/todoapp:3.0.0
 ```
 
 ## Apply and verify the manifests
 
 ```powershell
+if ((kubectl config current-context) -ne 'docker-desktop') {
+    throw 'Select the docker-desktop Kubernetes context before continuing.'
+}
 kubectl --context docker-desktop apply -f .infrastructure/namespace.yml
 kubectl --context docker-desktop apply --dry-run=server -f .infrastructure/busybox.yml -f .infrastructure/todoapp-pod.yml
 kubectl --context docker-desktop apply -f .infrastructure/busybox.yml -f .infrastructure/todoapp-pod.yml
